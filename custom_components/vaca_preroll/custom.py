@@ -18,6 +18,7 @@ from homeassistant.loader import async_get_integration
 from .const import (
     ALARMS_PATH,
     DOMAIN,
+    FILES_DIR,
     MWW_PATH,
     OWW_PATH,
     SUB_DIRS,
@@ -193,7 +194,7 @@ def get_custom_files_data(hass: HomeAssistant) -> dict[str, str] | None:
     """Get custom files info."""
 
     files_info = {}
-    vaca_dir = Path(hass.config.path(DOMAIN), CUSTOM_PATH)
+    vaca_dir = Path(hass.config.path(FILES_DIR), CUSTOM_PATH)
     for format in custom_file_formats:
         dir_path = vaca_dir / format.path
         if dir_path.exists() and dir_path.is_dir():

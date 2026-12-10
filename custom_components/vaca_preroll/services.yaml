@@ -1,7 +1,7 @@
 send_event:
   target:
     entity:
-      integration: vaca
+      integration: vaca_preroll
   fields:
     event_name:
       required: true

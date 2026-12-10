@@ -1,6 +1,6 @@
 {
-  "domain": "vaca",
-  "name": "View Assist Companion App",
+  "domain": "vaca_preroll",
+  "name": "VACA Preroll (test)",
   "after_dependencies": [
     "go2rtc",
     "stream"
@@ -22,14 +22,11 @@
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/msp1974/ViewAssist_Companion_App/issues",
   "loggers": [
-    "custom_components.vaca",
+    "custom_components.vaca_preroll",
     "wyoming"
   ],
   "requirements": [
     "wyoming>=1.7.1"
   ],
-  "version": "0.14.1",
-  "zeroconf": [
-    "_vaca._tcp.local."
-  ]
+  "version": "0.14.1"
 }

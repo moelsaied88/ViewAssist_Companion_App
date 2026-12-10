@@ -9,7 +9,7 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
-from .const import CUSTOM_PATH, DOMAIN, SUB_DIRS, URL_BASE
+from .const import CUSTOM_PATH, FILES_DIR, SUB_DIRS, URL_BASE
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -47,7 +47,7 @@ class HTTPManager:
         """Create viewassist url paths."""
 
         # Create config/view_assist path if it doesn't exist
-        vaca_dir = self.hass.config.path(DOMAIN)
+        vaca_dir = self.hass.config.path(FILES_DIR)
         Path(vaca_dir).mkdir(exist_ok=True)
 
         # Create out list of standard sub dirs

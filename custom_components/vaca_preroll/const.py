@@ -1,6 +1,8 @@
 """Constants for the Wyoming integration."""
 
-DOMAIN = "vaca"
+DOMAIN = "vaca_preroll"
+# Test copy: keep the regular VACA file folder, URL and intent event.
+FILES_DIR = "vaca"
 MIN_APK_VERSION = "0.14.1"
 
 CONF_HA_URL = "ha_url"
@@ -27,9 +29,9 @@ SEND_EVENT_NAMES = [
     "get-logs",
 ]
 
-INTENT_EVENT = f"{DOMAIN}_intent_event"
+INTENT_EVENT = f"{FILES_DIR}_intent_event"
 
-URL_BASE = DOMAIN
+URL_BASE = FILES_DIR
 CUSTOM_PATH = "custom"
 LOGS_PATH = "logs"
 MWW_PATH = "microwakeword"
