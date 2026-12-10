@@ -254,6 +254,17 @@
                     "180": "180",
                     "270": "270"
                 }
+            },
+            "audio_source": {
+                "name": "Recording mode",
+                "state": {
+                    "auto": "Automatic",
+                    "voice_recognition": "Voice recognition",
+                    "mic": "Microphone",
+                    "unprocessed": "Unprocessed",
+                    "voice_communication": "Voice communication",
+                    "camcorder": "Camcorder"
+                }
             }
         },
         "sensor": {

@@ -63,6 +63,7 @@ async def async_setup_entry(
         WyomingSatelliteScreenOrientationModeSelect(device),
         WyomingSatelliteAudioInputSelect(device),
         WyomingSatelliteAudioOutputSelect(device),
+        WyomingSatelliteAudioSourceSelect(device),
     ]
 
     if len(hass.config_entries.async_entries("music_assistant")) > 1:
@@ -527,3 +528,23 @@ class WyomingSatelliteCameraOrientationOffsetSelect(BaseFeedbackSelectEntity):
         icon="mdi:screen-rotation",
     )
     _attr_options = [0, 90, 180, 270]
+
+
+class WyomingSatelliteAudioSourceSelect(BaseSelectEntity):
+    """Entity to pick the recording mode used for the built-in microphone."""
+
+    entity_description = SelectEntityDescription(
+        key="audio_source",
+        translation_key="audio_source",
+        entity_category=EntityCategory.CONFIG,
+        icon="mdi:microphone-settings",
+    )
+    _attr_default_option = "auto"
+    _attr_options = [
+        "auto",
+        "voice_recognition",
+        "mic",
+        "unprocessed",
+        "voice_communication",
+        "camcorder",
+    ]
