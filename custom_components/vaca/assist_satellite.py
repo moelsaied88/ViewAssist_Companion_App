@@ -1,6 +1,8 @@
 """Assist satellite entity for Wyoming integration."""
 
 import asyncio
+from collections.abc import AsyncIterable
+import inspect
 import logging
 from pathlib import Path
 from typing import Any, Final
@@ -16,6 +18,7 @@ from homeassistant.components import assist_pipeline, ffmpeg, intent
 from homeassistant.components.assist_pipeline import PipelineEvent
 from homeassistant.components.assist_satellite import (
     AssistSatelliteAnnouncement,
+    AssistSatelliteEntity,
     AssistSatelliteEntityDescription,
     AssistSatelliteEntityFeature,
 )
@@ -63,6 +66,15 @@ _TTS_SAMPLE_RATE: Final = 22050
 _ANNOUNCE_CHUNK_BYTES: Final = 2048  # 1024 samples
 _HA_START_TIMEOUT_SECONDS: Final = 30  # fallback if HA never reports started
 _TTS_TIMEOUT_EXTRA: Final = 1.0  # matches HA wyoming fallback idle timer
+
+# Home Assistant versions that can be told how much wake word audio starts the
+# stream, so it can check the wake word and leave it out of the transcript.
+_HA_TAKES_WAKE_WORD_AUDIO: Final = (
+    "wake_word_audio_ms"
+    in inspect.signature(
+        AssistSatelliteEntity.async_accept_pipeline_from_satellite
+    ).parameters
+)
 
 
 async def async_setup_entry(
@@ -122,6 +134,9 @@ class ViewAssistSatelliteEntity(WyomingAssistSatellite, VASatelliteEntity):
 
         # Incremented on every pipeline run so stale TTS timeouts can be ignored
         self._pipeline_run_count = 0
+        # Wake word audio the satellite put at the start of the next run, in ms
+        self._next_wake_word_audio_ms: int | None = None
+        self._wake_word_audio_ms: int | None = None
 
     async def on_restart(self) -> None:
         """Block until pipeline loop will be restarted."""
@@ -285,6 +300,14 @@ class ViewAssistSatelliteEntity(WyomingAssistSatellite, VASatelliteEntity):
     @callback
     def on_receive_event_callback(self, event: Event) -> tuple[bool, Event | None]:
         """Handle received custom events."""
+        if event and RunPipeline.is_type(event.type):
+            # RunPipeline.from_event drops fields it doesn't know, so read it here.
+            audio_ms = (event.data or {}).get("wake_word_audio_ms")
+            self._next_wake_word_audio_ms = (
+                audio_ms if isinstance(audio_ms, int) and audio_ms > 0 else None
+            )
+            return True, event
+
         if event and AudioStop.is_type(event.type):
             self.stream_tts = False
             return not self.stream_tts, event
@@ -464,7 +487,37 @@ class ViewAssistSatelliteEntity(WyomingAssistSatellite, VASatelliteEntity):
     ) -> None:
         """Run a pipeline once, tracking the run for TTS timeout handling."""
         self._pipeline_run_count += 1
+        # Only a run the satellite asked for can start with wake word audio.
+        self._wake_word_audio_ms = self._next_wake_word_audio_ms
+        self._next_wake_word_audio_ms = None
         super()._run_pipeline_once(run_pipeline, wake_word_phrase)
+
+    async def async_accept_pipeline_from_satellite(
+        self,
+        audio_stream: AsyncIterable[bytes],
+        *args: Any,
+        **kwargs: Any,
+    ) -> None:
+        """Run a pipeline, telling HA about wake word audio at the stream start."""
+        wake_word_audio_ms = self._wake_word_audio_ms
+        self._wake_word_audio_ms = None
+        wake_word_phrase = kwargs.get("wake_word_phrase")
+        if wake_word_phrase is None and len(args) >= 3:
+            wake_word_phrase = args[2]
+        if wake_word_audio_ms is not None and wake_word_phrase is not None:
+            if _HA_TAKES_WAKE_WORD_AUDIO:
+                kwargs["wake_word_audio_ms"] = wake_word_audio_ms
+            else:
+                _LOGGER.warning(
+                    "%s sent %s ms of wake word audio, but this Home Assistant version "
+                    "can't use it, so it will reach speech-to-text. Turn off "
+                    "'Send wake word audio' on the device or update Home Assistant",
+                    self.entity_id,
+                    wake_word_audio_ms,
+                )
+        await super().async_accept_pipeline_from_satellite(
+            audio_stream, *args, **kwargs
+        )
 
     async def _tts_timeout(
         self, timeout_seconds: float, run_loop_id: str | None
