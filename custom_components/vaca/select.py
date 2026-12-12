@@ -394,6 +394,11 @@ class WyomingSatelliteWakeWordEngineSelect(BaseFeedbackSelectEntity):
     )
     _attr_options = ["openwakeword", "openwakeword_rt", "microwakeword", "livekit"]
 
+    @property
+    def options(self) -> list[str]:
+        """Return the engines this version supports, not the restored list."""
+        return list(type(self)._attr_options)
+
     async def async_select_option(
         self, option: str, send_to_device: bool = True
     ) -> None:
