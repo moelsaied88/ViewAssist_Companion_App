@@ -19,6 +19,7 @@ from .const import (
     ALARMS_PATH,
     DOMAIN,
     FILES_DIR,
+    LKW_PATH,
     MWW_PATH,
     OWW_PATH,
     SUB_DIRS,
@@ -181,6 +182,7 @@ custom_file_formats = [
     CustomFileFormat(
         file_type="microwakeword", path=MWW_PATH, required_files=["json", "tflite"]
     ),
+    CustomFileFormat(file_type="livekit", path=LKW_PATH, required_files=["onnx"]),
     CustomFileFormat(
         file_type="wakeword_sounds", path=WW_SOUNDS_PATH, required_files=["mp3", "wav"]
     ),
