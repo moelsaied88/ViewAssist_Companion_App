@@ -383,6 +383,9 @@ class WyomingSatelliteAlarmSoundSelect(BaseFeedbackSelectEntity):
         return option.lower().replace(" ", "_")
 
 
+_WAKE_WORD_ENGINES = ("openwakeword", "openwakeword_rt", "microwakeword", "livekit")
+
+
 class WyomingSatelliteWakeWordEngineSelect(BaseFeedbackSelectEntity):
     """Entity to represent wake word engine setting."""
 
@@ -392,12 +395,12 @@ class WyomingSatelliteWakeWordEngineSelect(BaseFeedbackSelectEntity):
         entity_category=EntityCategory.CONFIG,
         icon="mdi:microphone-settings",
     )
-    _attr_options = ["openwakeword", "openwakeword_rt", "microwakeword", "livekit"]
+    _attr_options = list(_WAKE_WORD_ENGINES)
 
     @property
     def options(self) -> list[str]:
         """Return the engines this version supports, not the restored list."""
-        return list(type(self)._attr_options)
+        return list(_WAKE_WORD_ENGINES)
 
     async def async_select_option(
         self, option: str, send_to_device: bool = True
