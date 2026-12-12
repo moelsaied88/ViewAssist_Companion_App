@@ -63,6 +63,7 @@ async def async_setup_entry(
         WyomingSatelliteScreenOrientationModeSelect(device),
         WyomingSatelliteAudioInputSelect(device),
         WyomingSatelliteAudioOutputSelect(device),
+        WyomingSatelliteRecordingModeSelect(device),
     ]
 
     if len(hass.config_entries.async_entries("music_assistant")) > 1:
@@ -241,6 +242,26 @@ class BaseFeedbackSelectEntity(BaseSelectEntity):
             if hasattr(self, "_option_setting_value_convert"):
                 setting_value = self._option_setting_value_convert(setting_value)
             await self.async_select_option(setting_value, send_to_device=False)
+
+
+class WyomingSatelliteRecordingModeSelect(BaseSelectEntity):
+    """Entity to choose the Android recording mode the microphone uses."""
+
+    entity_description = SelectEntityDescription(
+        key="audio_source",
+        translation_key="audio_source",
+        entity_category=EntityCategory.CONFIG,
+        icon="mdi:microphone-settings",
+    )
+    _attr_default_option = "auto"
+    _attr_options = [
+        "auto",
+        "voice_recognition",
+        "mic",
+        "unprocessed",
+        "voice_communication",
+        "camcorder",
+    ]
 
 
 class WyomingSatelliteMotionDetectionModeSelect(BaseFeedbackSelectEntity):

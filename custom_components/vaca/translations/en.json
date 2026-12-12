@@ -166,6 +166,17 @@
             }
         },
         "select": {
+            "audio_source": {
+                "name": "Recording mode",
+                "state": {
+                    "auto": "Auto",
+                    "voice_recognition": "Voice recognition",
+                    "mic": "Mic",
+                    "unprocessed": "Unprocessed",
+                    "voice_communication": "Call (voice communication)",
+                    "camcorder": "Camcorder"
+                }
+            },
             "noise_suppression_level": {
                 "name": "Noise suppression level",
                 "state": {
