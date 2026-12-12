@@ -392,7 +392,7 @@ class WyomingSatelliteWakeWordEngineSelect(BaseFeedbackSelectEntity):
         entity_category=EntityCategory.CONFIG,
         icon="mdi:microphone-settings",
     )
-    _attr_options = ["openwakeword", "openwakeword_rt", "microwakeword"]
+    _attr_options = ["openwakeword", "openwakeword_rt", "microwakeword", "livekit"]
 
     async def async_select_option(
         self, option: str, send_to_device: bool = True
