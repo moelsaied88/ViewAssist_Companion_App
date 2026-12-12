@@ -480,6 +480,16 @@ class ViewAssistSatelliteEntity(WyomingAssistSatellite, VASatelliteEntity):
                         event.data,
                     )
 
+        if event.type == assist_pipeline.PipelineEventType.WAKE_WORD_END:
+            wake_word_output = (event.data or {}).get("wake_word_output")
+            if isinstance(wake_word_output, dict) and "wake_word_id" not in (
+                wake_word_output
+            ):
+                # HA's check of wake word audio the satellite already detected
+                # ends without a wake_word_id. The satellite heard the wake word
+                # itself, so there is no detection to send back to it.
+                return
+
         super().on_pipeline_event(event)
 
     def _run_pipeline_once(
