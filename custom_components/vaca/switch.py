@@ -50,6 +50,9 @@ async def async_setup_entry(
         WyomingSatelliteSendSpinSwitch(device),
         WyomingSatelliteSendSpinOverlaySwitch(device),
         WyomingSatelliteBluetoothProxySwitch(device),
+        WyomingSatelliteSkipWakeCheckWhenSureSwitch(device),
+        WyomingSatelliteChimeOnlyWhenAnsweringSwitch(device),
+        WyomingSatelliteQuietWhenNothingSaidSwitch(device),
     ]
 
     if capabilities := device.capabilities:
@@ -239,6 +242,42 @@ class WyomingSatelliteDNDSwitch(BaseFeedbackSwitch):
         icon="mdi:minus-circle-outline",
     )
     default_on = False
+
+
+class WyomingSatelliteSkipWakeCheckWhenSureSwitch(BaseFeedbackSwitch):
+    """Entity to skip Home Assistant's second wake word check when the device is sure (a clear score, or a close face looking)."""
+
+    entity_description = SwitchEntityDescription(
+        key="skip_wake_check_when_sure",
+        name="Skip the wake word check when sure",
+        icon="mdi:check-decagram-outline",
+        entity_category=EntityCategory.CONFIG,
+    )
+    default_on = True
+
+
+class WyomingSatelliteChimeOnlyWhenAnsweringSwitch(BaseFeedbackSwitch):
+    """Entity to play the wake chime only on the device that wins the vote between devices."""
+
+    entity_description = SwitchEntityDescription(
+        key="chime_only_when_answering",
+        name="Chime only when answering",
+        icon="mdi:bell-ring-outline",
+        entity_category=EntityCategory.CONFIG,
+    )
+    default_on = True
+
+
+class WyomingSatelliteQuietWhenNothingSaidSwitch(BaseFeedbackSwitch):
+    """Entity to end a wake quietly (no error sound) when nothing is said after it."""
+
+    entity_description = SwitchEntityDescription(
+        key="quiet_when_nothing_said",
+        name="Quiet when nothing is said",
+        icon="mdi:volume-off",
+        entity_category=EntityCategory.CONFIG,
+    )
+    default_on = True
 
 
 class WyomingSatelliteDiagnosticsSwitch(BaseFeedbackSwitch):
