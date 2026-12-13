@@ -50,6 +50,8 @@ async def async_setup_entry(
         WyomingSatelliteSendSpinSwitch(device),
         WyomingSatelliteSendSpinOverlaySwitch(device),
         WyomingSatelliteBluetoothProxySwitch(device),
+        WyomingSatelliteCloseTalkInDarkSwitch(device),
+        WyomingSatelliteWhisperBackSwitch(device),
     ]
 
     if capabilities := device.capabilities:
@@ -458,6 +460,30 @@ class WyomingSatelliteWakeOnApproachSwitch(BaseFeedbackSwitch):
         key="wake_on_approach",
         name="Wake on approach",
         icon="mdi:account-arrow-right",
+        entity_category=EntityCategory.CONFIG,
+    )
+    default_on = True
+
+
+class WyomingSatelliteCloseTalkInDarkSwitch(BaseFeedbackSwitch):
+    """Entity to control close talk in the dark (a near miss of the wake word counts in a dark room when said from right next to the device)."""
+
+    entity_description = SwitchEntityDescription(
+        key="close_talk_in_dark",
+        name="Close talk in the dark",
+        icon="mdi:weather-night",
+        entity_category=EntityCategory.CONFIG,
+    )
+    default_on = True
+
+
+class WyomingSatelliteWhisperBackSwitch(BaseFeedbackSwitch):
+    """Entity to control whisper back (a softer reply to a wake word said softly)."""
+
+    entity_description = SwitchEntityDescription(
+        key="whisper_back",
+        name="Whisper back",
+        icon="mdi:volume-low",
         entity_category=EntityCategory.CONFIG,
     )
     default_on = True
