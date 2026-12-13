@@ -48,6 +48,7 @@ async def async_setup_entry(
             WyomingSatelliteWakeWordThresholdNumber(device),
             WyomingSatelliteZoomLevelNumber(device),
             WyomingSatelliteTextSizeNumber(device),
+            WyomingSatelliteCloseTalkMinLevelNumber(device),
         ]
     )
 
@@ -487,6 +488,36 @@ class WyomingSatelliteRawProximityThresholdNumber(BaseFeedbackNumber):
         self._attr_native_value = value
         self.async_write_ha_state()
         self._device.set_custom_setting(self.entity_description.key, value)
+
+
+class WyomingSatelliteCloseTalkMinLevelNumber(BaseFeedbackNumber):
+    """Entity to represent how loud the wake word must be for close talk in the dark."""
+
+    entity_description = NumberEntityDescription(
+        key="close_talk_min_level",
+        name="Close talk level",
+        icon="mdi:microphone-settings",
+        entity_category=EntityCategory.CONFIG,
+    )
+    _attr_should_poll = False
+    # Calibrated mic level in dB: a normal voice at arm's length is -30. Closer to 0 is stricter.
+    _attr_native_min_value = -45
+    _attr_native_max_value = -15
+    _attr_native_step = 1
+    _attr_native_unit_of_measurement = "dB"
+    _attr_native_value = -34
+
+    async def async_set_native_value(self, value: float) -> None:
+        """Set new value."""
+        await self.update_number(value)
+
+    async def update_number(self, value: float, send_to_device: bool = True) -> None:
+        """Update the value, from HA or from the device."""
+        self._attr_native_value = int(round(max(-45, min(-15, value))))
+        self.async_write_ha_state()
+        self._device.set_custom_setting(
+            self.entity_description.key, self._attr_native_value, send_to_device
+        )
 
 
 class WyomingSatelliteLookToTalkThresholdNumber(BaseFeedbackNumber):
