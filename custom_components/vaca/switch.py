@@ -55,6 +55,7 @@ async def async_setup_entry(
         WyomingSatelliteQuietWhenNothingSaidSwitch(device),
         WyomingSatelliteCloseTalkInDarkSwitch(device),
         WyomingSatelliteWhisperBackSwitch(device),
+        WyomingSatelliteWakeVoteReportSwitch(device),
     ]
 
     if capabilities := device.capabilities:
@@ -548,6 +549,18 @@ class WyomingSatelliteReplyVolumeByDistanceSwitch(BaseFeedbackSwitch):
         key="reply_volume_by_distance",
         name="Reply volume by distance",
         icon="mdi:volume-vibrate",
+        entity_category=EntityCategory.CONFIG,
+    )
+    default_on = True
+
+
+class WyomingSatelliteWakeVoteReportSwitch(BaseFeedbackSwitch):
+    """Entity to control reporting wake word votes for the Last wake vote sensor."""
+
+    entity_description = SwitchEntityDescription(
+        key="wake_vote_report",
+        name="Report wake votes",
+        icon="mdi:vote",
         entity_category=EntityCategory.CONFIG,
     )
     default_on = True
