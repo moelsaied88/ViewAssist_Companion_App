@@ -55,6 +55,7 @@ async def async_setup_entry(
     if capabilities := device.capabilities:
         if capabilities.get("has_dnd"):
             entities.append(WyomingSatelliteDNDSwitch(device))
+            entities.append(WyomingSatelliteSilentRepliesSwitch(device))
 
         if capabilities.get("has_front_camera"):
             entities.append(WyomingSatelliteRTSPServerSwitch(device))
@@ -239,6 +240,18 @@ class WyomingSatelliteDNDSwitch(BaseFeedbackSwitch):
         icon="mdi:minus-circle-outline",
     )
     default_on = False
+
+
+class WyomingSatelliteSilentRepliesSwitch(BaseFeedbackSwitch):
+    """Entity to control silent replies (shown, not spoken) while do not disturb is on."""
+
+    entity_description = SwitchEntityDescription(
+        key="silent_replies_in_dnd",
+        name="Silent replies in do not disturb",
+        icon="mdi:message-text-outline",
+        entity_category=EntityCategory.CONFIG,
+    )
+    default_on = True
 
 
 class WyomingSatelliteDiagnosticsSwitch(BaseFeedbackSwitch):
