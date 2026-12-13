@@ -53,6 +53,7 @@ async def async_setup_entry(
 
     if device.capabilities and device.capabilities.get("has_front_camera"):
         entities.append(WyomingSatelliteMotionDetectionSensitivityNumber(device))
+        entities.append(WyomingSatelliteLookToTalkThresholdNumber(device))
     if (
         device.capabilities
         and device.capabilities.get("proximity_sensor_type") == "raw"
@@ -486,3 +487,37 @@ class WyomingSatelliteRawProximityThresholdNumber(BaseFeedbackNumber):
         self._attr_native_value = value
         self.async_write_ha_state()
         self._device.set_custom_setting(self.entity_description.key, value)
+
+
+class WyomingSatelliteLookToTalkThresholdNumber(BaseFeedbackNumber):
+    """Entity to represent the wake word threshold while someone close looks at the device."""
+
+    entity_description = NumberEntityDescription(
+        key="look_to_talk_threshold",
+        name="Look to talk threshold",
+        icon="mdi:eye-settings-outline",
+        entity_category=EntityCategory.CONFIG,
+    )
+    _attr_should_poll = False
+    # Same scale as the wake word threshold; the app only ever uses it to lower that.
+    _attr_native_min_value = 3
+    _attr_native_max_value = 10
+    _attr_native_step = 0.5
+    _attr_native_value = 6.5
+
+    async def async_set_native_value(self, value: float) -> None:
+        """Set new value."""
+        self._attr_native_value = max(3, min(10, value))
+        self.async_write_ha_state()
+        self._device.set_custom_setting(
+            self.entity_description.key, self._attr_native_value
+        )
+
+    async def update_number(self, value: float, send_to_device: bool = True) -> None:
+        """Update from the device, which reports 0 to 1 (0.65 = 6.5)."""
+        value = value * 10 if value <= 1 else value
+        self._attr_native_value = max(3, min(10, value))
+        self.async_write_ha_state()
+        self._device.set_custom_setting(
+            self.entity_description.key, self._attr_native_value, send_to_device
+        )

@@ -58,6 +58,10 @@ async def async_setup_entry(
 
         if capabilities.get("has_front_camera"):
             entities.append(WyomingSatelliteRTSPServerSwitch(device))
+            # Camera features of the app's Experimental settings.
+            entities.append(WyomingSatelliteLookToTalkSwitch(device))
+            entities.append(WyomingSatelliteWakeOnApproachSwitch(device))
+            entities.append(WyomingSatelliteReplyVolumeByDistanceSwitch(device))
 
     if device.supportBump():
         entities.append(WyomingSatelliteScreenOnBumpSwitch(device))
@@ -433,3 +437,39 @@ class WyomingSatelliteRTSPServerSwitch(BaseFeedbackSwitch):
         entity_category=EntityCategory.CONFIG,
     )
     default_on = False
+
+
+class WyomingSatelliteLookToTalkSwitch(BaseFeedbackSwitch):
+    """Entity to control look to talk (a lower wake word threshold while someone close looks at the device)."""
+
+    entity_description = SwitchEntityDescription(
+        key="look_to_talk",
+        name="Look to talk",
+        icon="mdi:eye-outline",
+        entity_category=EntityCategory.CONFIG,
+    )
+    default_on = True
+
+
+class WyomingSatelliteWakeOnApproachSwitch(BaseFeedbackSwitch):
+    """Entity to control waking the screen when someone approaches."""
+
+    entity_description = SwitchEntityDescription(
+        key="wake_on_approach",
+        name="Wake on approach",
+        icon="mdi:account-arrow-right",
+        entity_category=EntityCategory.CONFIG,
+    )
+    default_on = True
+
+
+class WyomingSatelliteReplyVolumeByDistanceSwitch(BaseFeedbackSwitch):
+    """Entity to control setting the reply volume by the listener's distance."""
+
+    entity_description = SwitchEntityDescription(
+        key="reply_volume_by_distance",
+        name="Reply volume by distance",
+        icon="mdi:volume-vibrate",
+        entity_category=EntityCategory.CONFIG,
+    )
+    default_on = True
