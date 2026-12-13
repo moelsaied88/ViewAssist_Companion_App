@@ -15,6 +15,7 @@ from homeassistant.components.sensor import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import LIGHT_LUX, PERCENTAGE, EntityCategory
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util.dt import now, parse_datetime
@@ -49,6 +50,7 @@ async def async_setup_entry(
         WyomingSatelliteIntentSensor(device),
         WyomingSatelliteOrientationSensor(device),
         WyomingSatelliteBrowserPathSensor(device),
+        WyomingSatelliteLastWakeVoteSensor(device),
     ]
 
     if capabilities := device.capabilities:
@@ -352,3 +354,95 @@ class WyomingSatelliteAppVersionSensor(_WyomingSatelliteDeviceSensorBase):
         ):
             return [sensor.get("name") for sensor in sensors]
         return None
+
+
+class WyomingSatelliteLastWakeVoteSensor(VASatelliteEntity, RestoreSensor):
+    """Who answered the last wake word this device took part in or saw, and why.
+
+    The app sends a "wake_vote" custom event after each wake word vote: the
+    winning device, this device's role (won, lost, near_miss or did_not_hear),
+    the rule that chose and, when the deciding device gave them, the
+    contenders with their mic level and wake word score. The state is the
+    winner's name; the rest are attributes.
+    """
+
+    NO_WINNER = "none"
+
+    entity_description = SensorEntityDescription(
+        key="last_wake_vote",
+        name="Last wake vote",
+        icon="mdi:vote",
+        entity_category=EntityCategory.DIAGNOSTIC,
+    )
+    _attr_native_value = UNKNOWN
+
+    async def async_added_to_hass(self) -> None:
+        """Call when entity about to be added to hass."""
+        await super().async_added_to_hass()
+
+        state = await self.async_get_last_state()
+        if state is not None:
+            self._attr_native_value = state.state
+            self._attr_extra_state_attributes = dict(state.attributes)
+            for attr in ("friendly_name", "icon"):
+                self._attr_extra_state_attributes.pop(attr, None)
+            self.async_write_ha_state()
+
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass,
+                f"{DOMAIN}_{self._device.device_id}_wake_vote_update",
+                self.status_update,
+            )
+        )
+
+    def _device_name(self, uuid: str) -> str:
+        """Return the Home Assistant name of the satellite with this app uuid."""
+        if not uuid:
+            return self.NO_WINNER
+        dev_reg = dr.async_get(self.hass)
+        for item in self.hass.data.get(DOMAIN, {}).values():
+            device = getattr(item, "device", None)
+            service = getattr(item, "service", None)
+            satellite = getattr(getattr(service, "info", None), "satellite", None)
+            if device is None or satellite is None:
+                continue
+            # The app names its satellite "VACA <uuid>".
+            if str(satellite.name or "").endswith(uuid):
+                if entry := dev_reg.async_get(device.device_id):
+                    return entry.name_by_user or entry.name or uuid
+        return uuid
+
+    @callback
+    def status_update(self, data: dict[str, Any]) -> None:
+        """Update entity."""
+        if not data or "winner" not in data:
+            return
+        winner = str(data.get("winner") or "")
+        contenders = []
+        for contender in data.get("contenders") or []:
+            if not isinstance(contender, dict):
+                continue
+            uuid = str(contender.get("device") or "")
+            contenders.append(
+                {
+                    "name": self._device_name(uuid),
+                    "device": uuid,
+                    "level_db": contender.get("level_db"),
+                    "score": contender.get("score"),
+                    "responding": bool(contender.get("responding")),
+                    "near_miss": bool(contender.get("near_miss")),
+                    "winner": bool(contender.get("winner")),
+                }
+            )
+        self._attr_native_value = self._device_name(winner)[:254]
+        self._attr_extra_state_attributes = {
+            "role": data.get("role", UNKNOWN),
+            "rule": data.get("rule", UNKNOWN),
+            "time": data.get("time"),
+            "wake_word": data.get("wake_word"),
+            "winner_id": winner,
+            "decided_here": bool(data.get("master")),
+            "contenders": contenders,
+        }
+        self.async_write_ha_state()
