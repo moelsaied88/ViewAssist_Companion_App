@@ -56,6 +56,7 @@ async def async_setup_entry(
         WyomingSatelliteCloseTalkInDarkSwitch(device),
         WyomingSatelliteWhisperBackSwitch(device),
         WyomingSatelliteWakeVoteReportSwitch(device),
+        WyomingSatelliteWakeMicLevelReportSwitch(device),
     ]
 
     if capabilities := device.capabilities:
@@ -561,6 +562,18 @@ class WyomingSatelliteWakeVoteReportSwitch(BaseFeedbackSwitch):
         key="wake_vote_report",
         name="Report wake votes",
         icon="mdi:vote",
+        entity_category=EntityCategory.CONFIG,
+    )
+    default_on = True
+
+
+class WyomingSatelliteWakeMicLevelReportSwitch(BaseFeedbackSwitch):
+    """Entity to control reporting each wake word's mic level for the Wake mic level sensor."""
+
+    entity_description = SwitchEntityDescription(
+        key="wake_mic_level_report",
+        name="Report wake mic level",
+        icon="mdi:microphone-settings",
         entity_category=EntityCategory.CONFIG,
     )
     default_on = True

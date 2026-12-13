@@ -11,6 +11,7 @@ from homeassistant.components.sensor import (
     RestoreSensor,
     SensorDeviceClass,
     SensorEntityDescription,
+    SensorStateClass,
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import LIGHT_LUX, PERCENTAGE, EntityCategory
@@ -51,6 +52,7 @@ async def async_setup_entry(
         WyomingSatelliteOrientationSensor(device),
         WyomingSatelliteBrowserPathSensor(device),
         WyomingSatelliteLastWakeVoteSensor(device),
+        WyomingSatelliteWakeMicLevelSensor(device),
     ]
 
     if capabilities := device.capabilities:
@@ -444,5 +446,75 @@ class WyomingSatelliteLastWakeVoteSensor(VASatelliteEntity, RestoreSensor):
             "winner_id": winner,
             "decided_here": bool(data.get("master")),
             "contenders": contenders,
+        }
+        self.async_write_ha_state()
+
+
+class WyomingSatelliteWakeMicLevelSensor(VASatelliteEntity, RestoreSensor):
+    """How loud the last wake word reached this device's wake word engine.
+
+    The app sends a "wake_mic_level" custom event each time it hears its wake
+    word. The state is the loudest 80 ms of the wake word after gain control
+    and the Mic gain setting, in dBFS, so it moves dB for dB with Mic gain and
+    an automation can nudge Mic gain toward a target. The attributes add the
+    share of samples clipped, the raw (pre-processing) and calibrated levels
+    used to pick which device answers, the Mic gain in force, the wake word
+    score and threshold, and whether this device answered.
+    """
+
+    entity_description = SensorEntityDescription(
+        key="wake_mic_level",
+        name="Wake mic level",
+        icon="mdi:microphone-settings",
+        native_unit_of_measurement="dBFS",
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    )
+    _attr_native_value = None
+
+    _ATTRIBUTES = (
+        "clipped_pct",
+        "raw_dbfs",
+        "calibrated_db",
+        "mic_gain",
+        "score",
+        "threshold",
+        "wake_word",
+        "answered",
+        "time",
+    )
+
+    async def async_added_to_hass(self) -> None:
+        """Call when entity about to be added to hass."""
+        await super().async_added_to_hass()
+
+        if (last := await self.async_get_last_sensor_data()) is not None:
+            self._attr_native_value = last.native_value
+        if (state := await self.async_get_last_state()) is not None:
+            self._attr_extra_state_attributes = {
+                k: state.attributes[k] for k in self._ATTRIBUTES if k in state.attributes
+            }
+        self.async_write_ha_state()
+
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass,
+                f"{DOMAIN}_{self._device.device_id}_wake_mic_level_update",
+                self.status_update,
+            )
+        )
+
+    @callback
+    def status_update(self, data: dict[str, Any]) -> None:
+        """Update entity."""
+        if not data:
+            return
+        level = data.get("level_dbfs")
+        if not isinstance(level, (int, float)):
+            return
+        self._attr_native_value = round(float(level), 1)
+        self._attr_extra_state_attributes = {
+            k: data.get(k) for k in self._ATTRIBUTES if k in data
         }
         self.async_write_ha_state()
