@@ -34,9 +34,32 @@ class MetricsTest(TestCase):
             "pipeline_id": "a" * 26, "outcome": "completed",
             "stt_engine": "stt.example", "conversation_engine": "conversation.example",
             "tts_engine": "tts.example", "processed_locally": False,
-            "run_ms": 2000, "stt_ms": 700, "speech_end_to_transcript_ms": 200,
+            "run_ms": 2000, "run_to_stt_start_ms": 100, "stt_ms": 700, "speech_end_to_transcript_ms": 200,
             "intent_ms": 800, "tts_ms": 800, "speech_end_to_tts_start_ms": 500,
         })
+
+    def test_wake_verification_is_separate_from_capture_and_total_lead_in(self):
+        see = self.run.observe
+        with patch.object(metrics.time, "monotonic", side_effect=[0, .1, 2, 2.1, 3]):
+            see("run-start")
+            see("wake_word-start", {"wake_word": "private"})
+            see("wake_word-end", {"wake_word_output": "private"})
+            see("stt-start")
+            actual = see("run-end")
+        self.assertEqual(actual, {
+            "outcome": "completed", "wake_check_ms": 1900, "run_to_wake_end_ms": 2000,
+            "run_to_stt_start_ms": 2100, "run_ms": 3000,
+        })
+
+    def test_unchecked_and_missing_start_do_not_invent_wake_durations(self):
+        for events in (["stt-start"], ["wake_word-end", "stt-start"]):
+            self.run.observe("run-start")
+            for event in events:
+                self.run.observe(event)
+            actual = self.run.observe("run-end")
+            self.assertNotIn("wake_check_ms", actual)
+            self.assertIn("run_to_stt_start_ms", actual)
+            self.assertEqual("run_to_wake_end_ms" in actual, "wake_word-end" in events)
 
     def test_missing_stages_are_absent(self):
         self.run.observe("run-start")

@@ -7,8 +7,11 @@ import time
 from typing import Any
 
 _ENGINES = {"stt-start": "stt", "intent-start": "conversation", "tts-start": "tts"}
-_STAGES = {"stt-vad-end", "stt-end", "intent-end", "tts-end"} | set(_ENGINES)
+_STAGES = {"wake_word-start", "wake_word-end", "stt-vad-end", "stt-end", "intent-end", "tts-end"} | set(_ENGINES)
 _DURATIONS = {
+    "wake_check_ms": ("wake_word-start", "wake_word-end"),
+    "run_to_wake_end_ms": ("run-start", "wake_word-end"),
+    "run_to_stt_start_ms": ("run-start", "stt-start"),
     "run_ms": ("run-start", "end"),
     "stt_ms": ("stt-start", "stt-end"),
     "speech_end_to_transcript_ms": ("stt-vad-end", "stt-end"),

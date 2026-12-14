@@ -4,6 +4,8 @@ Each VACA satellite gets a diagnostic sensor called **Last Assist run**. Its sta
 
 The attributes include observed engine entity IDs, the pipeline ID, the local processing flag when supplied by Home Assistant, and elapsed milliseconds from monotonic timestamps. A selected conversation engine can delegate to another service. Check the agent's own routing diagnostics for those calls.
 
+- `wake_check_ms` measures an explicit wake check only when both boundaries arrive.
+- `run_to_wake_end_ms` includes the lead-in to verification. `run_to_stt_start_ms` is also available when verification is skipped. Neither includes detection or voting on the Portal.
 - `speech_end_to_transcript_ms` measures final recognition delay after voice activity ends.
 - `intent_ms` measures the requested intent stage.
 - `speech_end_to_tts_start_ms` measures the delay from the end of detected speech to the beginning of synthesis. It excludes audio rendering and speaker latency.
