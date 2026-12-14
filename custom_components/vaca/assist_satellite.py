@@ -60,6 +60,9 @@ from .entity import VASatelliteEntity
 
 _LOGGER = logging.getLogger(__name__)
 
+# Custom events from the app also fired on Home Assistant's event bus, as vaca_<type>.
+BUS_EVENT_TYPES = ("wave", "gesture", "media_action")
+
 _RECONNECT_SECONDS: Final = 10
 _RESTART_SECONDS: Final = 3
 _TTS_SAMPLE_RATE: Final = 22050
@@ -362,6 +365,23 @@ class ViewAssistSatelliteEntity(WyomingAssistSatellite, VASatelliteEntity):
                         self.on_handle_settings_request(),
                         "handle settings request",
                     )
+
+            if evt.event_type in BUS_EVENT_TYPES:
+                # Waves, gestures and what was done to the music, on the event bus for
+                # debugging and automations: vaca_wave, vaca_gesture, vaca_media_action.
+                self.hass.bus.async_fire(
+                    f"{DOMAIN}_{evt.event_type}",
+                    {
+                        **(evt.event_data or {}),
+                        "satellite_id": self.device.device_id,
+                        "device_id": self.registry_entry.device_id
+                        if self.registry_entry
+                        else None,
+                        "name": self.device.info.satellite.name
+                        if self.device.info and self.device.info.satellite
+                        else None,
+                    },
+                )
 
             async_dispatcher_send(
                 self.hass,
