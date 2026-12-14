@@ -33,6 +33,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.start import async_at_started
 from homeassistant.util import dt as dt_util, slugify
 
+from .app_build import parse_app_build
 from .client import VAAsyncTcpClient
 from .const import (
     CONF_DEFAULT_DASHBOARD,
@@ -317,6 +318,9 @@ class ViewAssistSatelliteEntity(WyomingAssistSatellite, VASatelliteEntity):
 
         if event and Capabilities.is_type(event.type):
             self.device.capabilities = event.data
+            self.device.running_app_build = parse_app_build(
+                (event.data or {}).get("app_build")
+            )
             async_dispatcher_send(
                 self.hass,
                 f"{DOMAIN}_{self.device.device_id}_capabilities_update",
@@ -422,6 +426,8 @@ class ViewAssistSatelliteEntity(WyomingAssistSatellite, VASatelliteEntity):
         """Update device connected state and notify listeners."""
         if self.device.connected == connected:
             return
+        # A new connection must supply its own capabilities, even after a quick reconnect.
+        self.device.running_app_build = None
         self.device.connected = connected
         async_dispatcher_send(
             self.hass,

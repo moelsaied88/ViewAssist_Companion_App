@@ -325,6 +325,24 @@ class WyomingSatelliteAppVersionSensor(_WyomingSatelliteDeviceSensorBase):
         entity_category=EntityCategory.DIAGNOSTIC,
     )
 
+    async def async_added_to_hass(self) -> None:
+        """Invalidate build details immediately when the transport changes."""
+        await super().async_added_to_hass()
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass,
+                f"{DOMAIN}_{self._device.device_id}_connection_update",
+                self._connection_update,
+            )
+        )
+        if self._device.connected and self._device.capabilities:
+            self.status_update(self._device.capabilities)
+
+    @callback
+    def _connection_update(self, connected: bool) -> None:
+        """Keep the legacy version state but clear out-of-session build reports."""
+        self.async_write_ha_state()
+
     def _get_native_value(self, value: Any) -> Any:
         """Get the native value from the data."""
         return value if value is not None else UNKNOWN
@@ -333,6 +351,9 @@ class WyomingSatelliteAppVersionSensor(_WyomingSatelliteDeviceSensorBase):
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return entity attributes."""
         return {
+            "app_build": (
+                self._device.running_app_build if self._device.connected else None
+            ),
             "device_signature": self.get_capability("device_signature"),
             "android_version": self.get_capability("release"),
             "webview_version": self.get_capability("webview_version"),

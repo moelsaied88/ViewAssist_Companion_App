@@ -25,6 +25,8 @@ class VASatelliteDevice(SatelliteDevice):
     wakeword_engine: str | None = None
     rtsp_url: str | None = None
     connected: bool = False
+    # Never restore this from entry setup, the recorder or a previous connection.
+    running_app_build: dict[str, Any] | None = None
 
     _custom_settings_listener: Callable[[str | None, Any | None], None] | None = None
     _custom_action_listener: Callable[[Any, Any], None] | None = None
