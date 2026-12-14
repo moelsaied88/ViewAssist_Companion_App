@@ -58,6 +58,7 @@ from .custom import (
 )
 from .devices import VASatelliteDevice
 from .entity import VASatelliteEntity
+from .pipeline_metrics import PipelineMetrics
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -138,6 +139,7 @@ class ViewAssistSatelliteEntity(WyomingAssistSatellite, VASatelliteEntity):
 
         # Incremented on every pipeline run so stale TTS timeouts can be ignored
         self._pipeline_run_count = 0
+        self._pipeline_metrics = PipelineMetrics()
         # Wake word audio the satellite put at the start of the next run, in ms
         self._next_wake_word_audio_ms: int | None = None
         self._wake_word_audio_ms: int | None = None
@@ -427,6 +429,8 @@ class ViewAssistSatelliteEntity(WyomingAssistSatellite, VASatelliteEntity):
         if self.device.connected == connected:
             return
         # A new connection must supply its own capabilities, even after a quick reconnect.
+        if not connected:
+            self._record_pipeline_metrics("disconnect")
         self.device.running_app_build = None
         self.device.connected = connected
         async_dispatcher_send(
@@ -434,6 +438,20 @@ class ViewAssistSatelliteEntity(WyomingAssistSatellite, VASatelliteEntity):
             f"{DOMAIN}_{self.device.device_id}_connection_update",
             connected,
         )
+
+    @callback
+    def _record_pipeline_metrics(self, stage: str, data: dict[str, Any] | None = None) -> None:
+        """Publish one metadata summary per terminal event without changing Assist."""
+        try:
+            summary = self._pipeline_metrics.observe(stage, data)
+            if summary is not None:
+                async_dispatcher_send(
+                    self.hass,
+                    f"{DOMAIN}_{self.device.device_id}_pipeline_metrics",
+                    summary,
+                )
+        except Exception:  # Diagnostics must not prevent the user's request.
+            _LOGGER.warning("Could not record Assist timing for %s", self.entity_id)
 
     def on_pipeline_event(self, event: PipelineEvent) -> None:
         """Handle pipeline events from the assist pipeline.
@@ -444,6 +462,7 @@ class ViewAssistSatelliteEntity(WyomingAssistSatellite, VASatelliteEntity):
         updating listeners for speech-to-text and text-to-speech outputs.
         MSP - Added by MSP1974 2025-07-08
         """
+        self._record_pipeline_metrics(event.type, event.data)
         if event.type == assist_pipeline.PipelineEventType.RUN_START:
             if event.data and (tts_output := event.data.get("tts_output")):
                 # Get stream token early.

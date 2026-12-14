@@ -10,6 +10,7 @@ from datetime import timedelta
 from homeassistant.components.sensor import (
     RestoreSensor,
     SensorDeviceClass,
+    SensorEntity,
     SensorEntityDescription,
     SensorStateClass,
 )
@@ -53,6 +54,7 @@ async def async_setup_entry(
         WyomingSatelliteBrowserPathSensor(device),
         WyomingSatelliteLastWakeVoteSensor(device),
         WyomingSatelliteWakeMicLevelSensor(device),
+        WyomingSatellitePipelineMetricsSensor(device),
     ]
 
     if capabilities := device.capabilities:
@@ -377,6 +379,37 @@ class WyomingSatelliteAppVersionSensor(_WyomingSatelliteDeviceSensorBase):
         ):
             return [sensor.get("name") for sensor in sensors]
         return None
+
+
+class WyomingSatellitePipelineMetricsSensor(VASatelliteEntity, SensorEntity):
+    """Latest observed Assist turn on this connection, without restored state."""
+
+    entity_description = SensorEntityDescription(
+        key="last_pipeline_metrics",
+        name="Last Assist run",
+        icon="mdi:timer-outline",
+        entity_category=EntityCategory.DIAGNOSTIC,
+    )
+
+    async def async_added_to_hass(self) -> None:
+        """Observe summaries for this satellite only."""
+        await super().async_added_to_hass()
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass,
+                f"{DOMAIN}_{self._device.device_id}_pipeline_metrics",
+                self._update,
+            )
+        )
+
+    @callback
+    def _update(self, summary: dict[str, Any]) -> None:
+        """Keep the last terminal result even if no agent or TTS was reached."""
+        attrs = summary.copy()
+        self._attr_native_value = attrs.pop("outcome")
+        attrs["recorded_at"] = now().isoformat()
+        self._attr_extra_state_attributes = attrs
+        self.async_write_ha_state()
 
 
 class WyomingSatelliteLastWakeVoteSensor(VASatelliteEntity, RestoreSensor):
