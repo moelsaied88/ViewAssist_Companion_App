@@ -2,7 +2,9 @@
 
 import asyncio
 from collections.abc import AsyncIterable
+from contextvars import ContextVar
 import inspect
+from uuid import uuid4
 import logging
 from pathlib import Path
 from typing import Any, Final
@@ -570,9 +572,16 @@ class ViewAssistSatelliteEntity(WyomingAssistSatellite, VASatelliteEntity):
                     self.entity_id,
                     wake_word_audio_ms,
                 )
-        await super().async_accept_pipeline_from_satellite(
-            audio_stream, *args, **kwargs
-        )
+        # Pipeline tasks inherit the request-local context. Never infer a room
+        # from the last device to change state during overlapping requests.
+        turns = self.hass.data.setdefault("jarvis_portal_turn", ContextVar("jarvis_portal_turn", default=None))
+        marker = turns.set({"room": self.entity_id, "id": uuid4().hex})
+        try:
+            await super().async_accept_pipeline_from_satellite(
+                audio_stream, *args, **kwargs
+            )
+        finally:
+            turns.reset(marker)
 
     async def _tts_timeout(
         self, timeout_seconds: float, run_loop_id: str | None
